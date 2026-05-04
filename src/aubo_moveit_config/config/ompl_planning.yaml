@@ -1,0 +1,12 @@
+planner_configs:
+  RRTConnect:
+    type: geometric::RRTConnect
+    range: 0.0
+
+arm:
+  planner_configs:
+    - RRTConnect
+
+arm_with_gripper:
+  planner_configs:
+    - RRTConnect

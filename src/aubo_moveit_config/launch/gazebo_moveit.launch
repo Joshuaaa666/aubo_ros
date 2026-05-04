@@ -1,0 +1,42 @@
+<launch>
+  <arg name="paused" default="false" />
+  <arg name="gui" default="true" />
+
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="paused" value="$(arg paused)" />
+    <arg name="gui" value="$(arg gui)" />
+  </include>
+
+  <param name="robot_description" command="$(find xacro)/xacro $(find aubo_description)/urdf/aubo_i5_gripper_camera.urdf.xacro" />
+  <param name="robot_description_semantic" textfile="$(find aubo_moveit_config)/config/aubo_i5_gripper_camera.srdf" />
+  <rosparam file="$(find aubo_moveit_config)/config/kinematics.yaml" command="load" />
+  <rosparam file="$(find aubo_moveit_config)/config/joint_limits.yaml" command="load" />
+  <rosparam file="$(find aubo_moveit_config)/config/ompl_planning.yaml" command="load" />
+  <rosparam file="$(find aubo_moveit_config)/config/planning_scene_monitor_parameters.yaml" command="load" />
+  <rosparam file="$(find aubo_moveit_config)/config/sensors_3d.yaml" command="load" />
+
+  <node name="spawn_aubo" pkg="gazebo_ros" type="spawn_model"
+        args="-urdf -param robot_description -model aubo_i5" output="screen" />
+
+  <rosparam file="$(find aubo_moveit_config)/config/gazebo_controllers.yaml" command="load" />
+
+  <node name="controller_spawner" pkg="controller_manager" type="spawner" output="screen"
+        args="joint_state_controller arm_controller gripper_controller" />
+
+  <node name="send_init_pose" pkg="aubo_vision" type="send_init_pose.py" output="screen">
+    <param name="start_delay" value="1.5" />
+    <param name="move_time" value="2.0" />
+    <rosparam param="joint_names">[shoulder_joint, upperArm_joint, foreArm_joint, wrist1_joint, wrist2_joint, wrist3_joint]</rosparam>
+    <rosparam param="positions">[1.5895, -0.4545, -2.1783, -1.5664, -1.5630, 0.7595]</rosparam>
+  </node>
+
+  <node name="move_group" pkg="moveit_ros_move_group" type="move_group" output="screen">
+    <param name="allow_trajectory_execution" value="true" />
+    <param name="moveit_controller_manager" value="moveit_simple_controller_manager/MoveItSimpleControllerManager" />
+    <rosparam file="$(find aubo_moveit_config)/config/moveit_controllers.yaml" command="load" />
+  </node>
+
+  <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher" />
+
+  <node name="rviz" pkg="rviz" type="rviz" args="-d $(find aubo_moveit_config)/config/moveit.rviz" />
+</launch>

@@ -1,0 +1,13 @@
+<launch>
+  <include file="$(find aubo_moveit_config)/launch/planning_context.launch" />
+
+  <node name="joint_state_publisher" pkg="joint_state_publisher" type="joint_state_publisher" />
+  <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher" />
+
+  <node name="move_group" pkg="moveit_ros_move_group" type="move_group" output="screen">
+    <param name="allow_trajectory_execution" value="true" />
+    <param name="moveit_controller_manager" value="moveit_fake_controller_manager/MoveItFakeControllerManager" />
+  </node>
+
+  <include file="$(find aubo_moveit_config)/launch/moveit_rviz.launch" />
+</launch>

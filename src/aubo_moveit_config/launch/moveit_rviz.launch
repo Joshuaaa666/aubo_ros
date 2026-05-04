@@ -1,0 +1,3 @@
+<launch>
+  <node name="rviz" pkg="rviz" type="rviz" args="-d $(find aubo_moveit_config)/config/moveit.rviz" />
+</launch>

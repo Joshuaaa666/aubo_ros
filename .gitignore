@@ -1,0 +1,60 @@
+# Catkin workspace build products
+build/
+devel/
+install/
+catkin_ws/build/
+catkin_ws/devel/
+catkin_ws/install/
+
+# Logs
+log/
+*.log
+ros*.log
+rosout.log
+
+# Python caches
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+.venv/
+
+# Editor / OS files
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*.swo
+*~
+
+# Shared libraries (.so) and compiled binaries
+*.so
+*.so.*
+*.a
+*.o
+*.obj
+*.bin
+*.exe
+
+# Mesh and 3D model files (common in robot descriptions)
+# 如果你不想上传所有 mesh 文件，可以直接屏蔽整个目录：
+**/meshes/
+**/mesh/
+# 或者只屏蔽特定格式：
+# *.stl
+# *.dae
+# *.obj
+# *.fbx
+
+# Gazebo/ROS simulation temporary files
+*.gazebo_log
+*.world.save
+*_rostopic.bag
+*.bag
+*.bag.active
+
+# ROS specific
+.rospack_cache
+/.rospack_cache
+/.ros/

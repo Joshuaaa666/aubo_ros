@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<robot name="aubo_i5">
+  <!-- Arm planning group: base_link -> wrist3_Link -->
+  <group name="arm">
+    <chain base_link="base_link" tip_link="wrist3_Link" />
+  </group>
+
+  <!-- Gripper planning group: finger1 is the active joint, finger2 mimics it -->
+  <group name="gripper">
+    <joint name="gripper_finger1_joint" />
+    <joint name="gripper_finger2_joint" />
+  </group>
+
+  <!-- Combined group for whole robot tool planning -->
+  <group name="arm_with_gripper">
+    <chain base_link="base_link" tip_link="gripper_to_plate" />
+  </group>
+
+  <!-- End-effector link chosen for stable tool reference -->
+  <end_effector name="gripper" parent_link="wrist3_Link" group="gripper" parent_group="arm" />
+
+  <virtual_joint name="world_joint" type="fixed" parent_frame="world" child_link="base_link" />
+</robot>

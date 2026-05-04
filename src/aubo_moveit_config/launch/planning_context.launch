@@ -1,0 +1,9 @@
+<launch>
+  <param name="robot_description" command="$(find xacro)/xacro $(find aubo_description)/urdf/aubo_i5_gripper_camera.urdf.xacro" />
+  <param name="robot_description_semantic" textfile="$(find aubo_moveit_config)/config/aubo_i5_gripper_camera.srdf" />
+  <rosparam file="$(find aubo_moveit_config)/config/kinematics.yaml" command="load" />
+  <rosparam file="$(find aubo_moveit_config)/config/joint_limits.yaml" command="load" />
+  <rosparam file="$(find aubo_moveit_config)/config/ompl_planning.yaml" command="load" />
+  <rosparam file="$(find aubo_moveit_config)/config/planning_scene_monitor_parameters.yaml" command="load" />
+  <rosparam file="$(find aubo_moveit_config)/config/sensors_3d.yaml" command="load" />
+</launch>

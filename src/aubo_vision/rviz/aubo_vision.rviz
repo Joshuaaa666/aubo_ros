@@ -1,0 +1,39 @@
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Alpha: 0.5
+      Cell Size: 1
+      Class: rviz/Grid
+      Color: 160; 160; 160
+      Enabled: true
+      Name: Grid
+    - Class: rviz/TF
+      Enabled: true
+      Frame Timeout: 15
+      Name: TF
+    - Class: rviz/PointCloud2
+      Enabled: true
+      Name: K4A Cloud
+      Queue Size: 2
+      Selectable: true
+      Style: Points
+      Topic: /fruit_roi_points
+    - Class: rviz/RobotModel
+      Enabled: true
+      Name: RobotModel
+  Enabled: true
+  Global Options:
+    Background Color: 48; 48; 48
+    Fixed Frame: base_link
+  Name: root
+  Tools:
+    - Class: rviz/Interact
+    - Class: rviz/MoveCamera
+    - Class: rviz/Select
+    - Class: rviz/Measure
+    - Class: rviz/SetInitialPose
+    - Class: rviz/SetGoal
+  Value: true
+Window Geometry:
+  Height: 900
+  Width: 1400
