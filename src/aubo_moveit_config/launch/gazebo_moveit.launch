@@ -2,9 +2,12 @@
   <arg name="paused" default="false" />
   <arg name="gui" default="true" />
 
+  <param name="/use_sim_time" value="true" />
+
   <include file="$(find gazebo_ros)/launch/empty_world.launch">
     <arg name="paused" value="$(arg paused)" />
     <arg name="gui" value="$(arg gui)" />
+    <arg name="world_name" value="$(find aubo_vision)/worlds/fruit_scene.world" />
   </include>
 
   <param name="robot_description" command="$(find xacro)/xacro $(find aubo_description)/urdf/aubo_i5_gripper_camera.urdf.xacro" />
@@ -23,6 +26,9 @@
   <node name="controller_spawner" pkg="controller_manager" type="spawner" output="screen"
         args="joint_state_controller arm_controller gripper_controller" />
 
+  <!-- Set initial robot pose in Gazebo via direct controller command.
+       MoveIt move_group reads joint_states published by joint_state_controller,
+       so its internal state stays in sync. -->
   <node name="send_init_pose" pkg="aubo_vision" type="send_init_pose.py" output="screen">
     <param name="start_delay" value="1.5" />
     <param name="move_time" value="2.0" />

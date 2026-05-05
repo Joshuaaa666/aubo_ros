@@ -20,4 +20,45 @@
   <end_effector name="gripper" parent_link="wrist3_Link" group="gripper" parent_group="arm" />
 
   <virtual_joint name="world_joint" type="fixed" parent_frame="world" child_link="base_link" />
+
+  <!-- Adjacent arm links connected by revolute joints -->
+  <disable_collisions link1="base_link" link2="shoulder_Link" reason="Adjacent" />
+  <disable_collisions link1="shoulder_Link" link2="upperArm_Link" reason="Adjacent" />
+  <disable_collisions link1="upperArm_Link" link2="foreArm_Link" reason="Adjacent" />
+  <disable_collisions link1="foreArm_Link" link2="wrist1_Link" reason="Adjacent" />
+  <disable_collisions link1="wrist1_Link" link2="wrist2_Link" reason="Adjacent" />
+  <disable_collisions link1="wrist2_Link" link2="wrist3_Link" reason="Adjacent" />
+
+  <!-- End-effector fixed joints: wrist → gripper → plate → camera -->
+  <disable_collisions link1="wrist3_Link" link2="gripper_base_link" reason="Adjacent" />
+  <disable_collisions link1="gripper_base_link" link2="gripper_to_plate" reason="Adjacent" />
+  <disable_collisions link1="gripper_to_plate" link2="azure_kinect_camera_base" reason="Adjacent" />
+
+  <!-- Gripper revolute joints: base to knuckles -->
+  <disable_collisions link1="gripper_base_link" link2="gripper_finger1_knuckle_link" reason="Adjacent" />
+  <disable_collisions link1="gripper_base_link" link2="gripper_finger2_knuckle_link" reason="Adjacent" />
+  <disable_collisions link1="gripper_base_link" link2="gripper_finger1_inner_knuckle_link" reason="Adjacent" />
+  <disable_collisions link1="gripper_base_link" link2="gripper_finger2_inner_knuckle_link" reason="Adjacent" />
+
+  <!-- Gripper fixed joints: knuckle → finger -->
+  <disable_collisions link1="gripper_finger1_knuckle_link" link2="gripper_finger1_finger_link" reason="Adjacent" />
+  <disable_collisions link1="gripper_finger2_knuckle_link" link2="gripper_finger2_finger_link" reason="Adjacent" />
+
+  <!-- Gripper passive mimic joints: inner knuckle → finger tip -->
+  <disable_collisions link1="gripper_finger1_inner_knuckle_link" link2="gripper_finger1_finger_tip_link" reason="Adjacent" />
+  <disable_collisions link1="gripper_finger2_inner_knuckle_link" link2="gripper_finger2_finger_tip_link" reason="Adjacent" />
+
+  <!-- AGV base structure: fixed joints -->
+  <disable_collisions link1="agv_base" link2="agv_link1" reason="Adjacent" />
+  <disable_collisions link1="agv_base" link2="agv_link2" reason="Adjacent" />
+  <disable_collisions link1="agv_base" link2="agv_link3" reason="Adjacent" />
+  <disable_collisions link1="agv_base" link2="agv_link4" reason="Adjacent" />
+  <disable_collisions link1="agv_base" link2="base_link" reason="Adjacent" />
+
+  <!-- Azure Kinect internal: fixed joints -->
+  <disable_collisions link1="azure_kinect_camera_base" link2="azure_kinect_camera_body" reason="Adjacent" />
+  <disable_collisions link1="azure_kinect_camera_base" link2="azure_kinect_camera_visor" reason="Adjacent" />
+
+  <!-- world never collides with agv_base -->
+  <disable_collisions link1="world" link2="agv_base" reason="Never" />
 </robot>

@@ -13,3 +13,14 @@ rosrun data_generation get_fruit_centroid
 roslaunch aubo_vision gazebo_view.launch
 #  一键启动 Gazebo + MoveIt + RViz
 roslaunch aubo_moveit_config gazebo_moveit.launch
+
+  使用流程                                                                      
+                                                                                
+  # 1. 启动仿真                                                                 
+  roslaunch aubo_moveit_config gazebo_moveit.launch                             
+                                                                                
+  # 2. 用你的方式发布点云到 /fruit_roi_points（Octomap 自动更新）               
+                                                                                
+  # 3. 运行规划 demo                                                            
+  rosrun aubo_vision plan_to_centroid.py
+                                           

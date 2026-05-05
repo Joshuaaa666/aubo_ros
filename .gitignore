@@ -47,7 +47,7 @@ __pycache__/
 # *.obj
 # *.fbx
 
-# Gazebo/ROS simulation temporary files
+# Gazebo/ROS simulation temporary filses
 *.gazebo_log
 *.world.save
 *_rostopic.bag
