@@ -5,7 +5,6 @@
   <param name="robot_description_semantic" textfile="$(find aubo_moveit_config)/config/aubo_i5_gripper_camera.srdf" />
   <rosparam file="$(find aubo_moveit_config)/config/kinematics.yaml" command="load" />
   <rosparam file="$(find aubo_moveit_config)/config/joint_limits.yaml" command="load" />
-  <rosparam file="$(find aubo_moveit_config)/config/ompl_planning.yaml" command="load" />
   <rosparam file="$(find aubo_moveit_config)/config/planning_scene_monitor_parameters.yaml" command="load" />
   <rosparam file="$(find aubo_moveit_config)/config/sensors_3d.yaml" command="load" />
 
@@ -38,7 +37,6 @@
     <param name="moveit_controller_manager" value="moveit_fake_controller_manager/MoveItFakeControllerManager" />
     <param name="default_planning_pipeline" value="ompl" />
 
-    <!-- OMPL 规划管线配置（字典格式，每个 pipeline 为一级 key） -->
     <rosparam param="planning_pipelines">
       ompl:
         planning_plugin: ompl_interface/OMPLPlanner
@@ -53,6 +51,19 @@
           - default_planner_response_adapters/AddTimeParameterizer
           - default_planner_response_adapters/ValidateSolution
           - default_planner_response_adapters/DisplayMotionPath
+        planner_configs:
+          RRTConnect:
+            type: geometric::RRTConnect
+            range: 0.3
+          RRT:
+            type: geometric::RRT
+            range: 0.3
+        arm:
+          default_planner_config: RRTConnect
+          planner_configs: [RRTConnect, RRT]
+        arm_with_gripper:
+          default_planner_config: RRTConnect
+          planner_configs: [RRTConnect, RRT]
     </rosparam>
   </node>
 

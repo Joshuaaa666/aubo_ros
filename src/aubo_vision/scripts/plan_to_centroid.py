@@ -37,6 +37,10 @@ class PlanToCentroid:
         self.move_group.set_planning_time(5.0)
         self.move_group.set_num_planning_attempts(10)
         self.move_group.allow_replanning(True)
+        # 设置规划空间边界（避免 OMPL 报 "planning volume not specified"）
+        self.move_group.set_workspace([-1.0, -1.0, -0.5, 1.5, 1.0, 1.5])
+        # 先设置规划管线，再设规划器（顺序重要！）
+        self.move_group.set_planning_pipeline_id("ompl")
         self.move_group.set_planner_id("RRTConnect")
 
         # 诊断：确认规划管线已加载
@@ -44,16 +48,15 @@ class PlanToCentroid:
         pl = self.move_group.get_planning_pipeline_id()
         rospy.loginfo("Planner ID: '%s', Pipeline: '%s'", pid, pl)
         if not pid or not pl:
-            rospy.logwarn("Planning pipeline not loaded! Check OMPL config in launch file.")
+            rospy.logwarn("Planning pipeline/planner not loaded! Check OMPL config.")
 
-        # 等待 joint_states 以确保 MoveIt 知道当前机器人状态
-        rospy.loginfo("Waiting for joint_states from aubo_joint_state_bridge...")
+        # 等待 joint_states — 有则用真实姿态，无则用 MoveIt 默认姿态
         try:
-            js_msg = rospy.wait_for_message('/joint_states', JointState, timeout=10.0)
-            rospy.loginfo("Received joint_states with %d joints: %s",
-                          len(js_msg.name), ', '.join(js_msg.name))
+            js_msg = rospy.wait_for_message('/joint_states', JointState, timeout=3.0)
+            rospy.loginfo("Received joint_states from robot: %s",
+                          ', '.join(js_msg.name[:6]))
         except rospy.ROSException:
-            rospy.logwarn("No joint_states received within 10s. Check aubo_joint_state_bridge.")
+            rospy.logwarn("No joint_states within 3s — will use MoveIt default start state.")
 
     def _centroid_cb(self, msg):
         self.latest_centroid = msg
@@ -107,62 +110,90 @@ class PlanToCentroid:
                 return None
         return target
 
-    def _plan_and_execute(self, target_pose):
-        target_x = target_pose.pose.position.x
-        target_y = target_pose.pose.position.y
-        target_z = target_pose.pose.position.z
-        rospy.loginfo("Planning to (%.4f, %.4f, %.4f) ...", target_x, target_y, target_z)
-
-        # 用 SDK 计算目标关节角（逆运动学）
+    def _get_sdk_joints(self, target_x, target_y, target_z):
+        """调用 SDK 获取: (current_joints, target_joints) 或 (None, None)"""
         ik_script = os.path.join(os.path.dirname(__file__), "compute_ik.py")
         try:
             out = subprocess.check_output(
                 ["python2", ik_script, "%.6f" % target_x, "%.6f" % target_y, "%.6f" % target_z],
                 stderr=subprocess.STDOUT)
             lines = out.decode().strip().split('\n')
-            joint_vals = list(map(float, lines[-1].strip().split()))  # 取最后一行（目标关节角）
-            rospy.loginfo("IK target joints: [%.4f, %.4f, %.4f, %.4f, %.4f, %.4f]", *joint_vals)
+            if len(lines) >= 2:
+                current = list(map(float, lines[0].strip().split()))
+                target  = list(map(float, lines[-1].strip().split()))
+                rospy.loginfo("SDK current joints: [%.4f, %.4f, %.4f, %.4f, %.4f, %.4f]", *current)
+                rospy.loginfo("SDK target  joints: [%.4f, %.4f, %.4f, %.4f, %.4f, %.4f]", *target)
+                return current, target
         except (subprocess.CalledProcessError, OSError) as e:
-            rospy.logerr("IK failed: %s", e)
-            return
+            rospy.logwarn("SDK failed: %s", e)
+        return None, None
 
-        # 诊断：当前规划器与起始关节
+    def _plan_and_execute(self, target_pose):
+        target_x = target_pose.pose.position.x
+        target_y = target_pose.pose.position.y
+        target_z = target_pose.pose.position.z
+        rospy.loginfo("Planning to (%.4f, %.4f, %.4f) ...", target_x, target_y, target_z)
+
         rospy.loginfo("Planner: %s, pipeline: %s",
                       self.move_group.get_planner_id(),
                       self.move_group.get_planning_pipeline_id())
-        current_joints = self.move_group.get_current_joint_values()
-        if current_joints:
-            rospy.loginfo("Current joints: [%.4f, %.4f, %.4f, %.4f, %.4f, %.4f]", *current_joints)
-        else:
-            rospy.logwarn("Current joints empty — no robot state received yet!")
 
-        # 让 MoveIt 使用最新 joint_states 作为起点
-        self.move_group.clear_pose_targets()
-        self.move_group.set_joint_value_target(joint_vals)
-        self.move_group.set_planning_time(15.0)
+        # 从 SDK 获取当前关节角 + 目标 IK 关节角
+        sdk_current, sdk_target = self._get_sdk_joints(target_x, target_y, target_z)
 
-        # 尝试规划（失败时自动清 Octomap 重试一次）
-        for attempt in range(1, 3):
+        # 诊断：检查当前状态是否有效
+        if sdk_current:
+            valid = self.check_collision(sdk_current)
+            rospy.loginfo("Start state validity check: %s", valid)
+
+        # === 策略 1: SDK 关节空间规划（joint_states 作起始） ===
+        if sdk_current and sdk_target:
+            rospy.loginfo("--- Strategy 1: SDK joint-space goal ---")
+            self.move_group.clear_pose_targets()
+            self.move_group.set_joint_value_target(sdk_target)
+            self.move_group.set_planning_time(10.0)
             success, plan, planning_time, error_code = self.move_group.plan()
             if success and plan.joint_trajectory.points:
-                break
-            rospy.logwarn("Attempt %d failed. error_code: %s", attempt, error_code)
-            if attempt == 1:
-                rospy.loginfo("Clearing Octomap and retrying...")
-                self.clear_octomap()
-                rospy.sleep(0.5)
+                return self._execute_or_skip(plan, sdk_target)
+            rospy.logwarn("Strategy 1 failed: %s", error_code)
 
-        if not success or not plan.joint_trajectory.points:
-            rospy.logerr("Planner gave up after 2 attempts. Try 'c' to clear Octomap, then 'p' again.")
-            # 尝试用位置目标（让 MoveIt 自己算 IK）再试一次
-            rospy.loginfo("Falling back to position target (MoveIt IK)...")
-            self.move_group.clear_pose_targets()
-            self.move_group.set_pose_target(target_pose)
-            success, plan, planning_time, error_code = self.move_group.plan()
-            if not success or not plan.joint_trajectory.points:
-                rospy.logerr("All planning attempts failed.")
-                return
+        # === 策略 2: 位置+姿态目标 ===
+        rospy.loginfo("--- Strategy 2: pose target ---")
+        self.move_group.clear_pose_targets()
+        self.move_group.set_pose_target(target_pose)
+        self.move_group.set_planning_time(10.0)
+        success, plan, planning_time, error_code = self.move_group.plan()
+        if success and plan.joint_trajectory.points:
+            jv = plan.joint_trajectory.points[-1].positions[:6]
+            return self._execute_or_skip(plan, jv)
+        rospy.logwarn("Strategy 2 failed: %s", error_code)
 
+        # === 策略 3: 仅位置（不约束姿态） ===
+        rospy.loginfo("--- Strategy 3: position-only ---")
+        self.move_group.clear_pose_targets()
+        self.move_group.set_position_target([target_x, target_y, target_z])
+        self.move_group.set_planning_time(10.0)
+        success, plan, planning_time, error_code = self.move_group.plan()
+        if success and plan.joint_trajectory.points:
+            jv = plan.joint_trajectory.points[-1].positions[:6]
+            return self._execute_or_skip(plan, jv)
+        rospy.logwarn("Strategy 3 failed: %s", error_code)
+
+        # === 策略 4: 换 RRT 规划器 ===
+        rospy.loginfo("--- Strategy 4: RRT planner ---")
+        self.move_group.clear_pose_targets()
+        self.move_group.set_planner_id("RRT")
+        self.move_group.set_position_target([target_x, target_y, target_z])
+        self.move_group.set_planning_time(10.0)
+        success, plan, planning_time, error_code = self.move_group.plan()
+        self.move_group.set_planner_id("RRTConnect")
+        if success and plan.joint_trajectory.points:
+            jv = plan.joint_trajectory.points[-1].positions[:6]
+            return self._execute_or_skip(plan, jv)
+        rospy.logerr("All 4 planning strategies failed.")
+
+    def _execute_or_skip(self, plan, joint_vals):
+        """规划成功后的执行确认"""
         n_pts = len(plan.joint_trajectory.points)
         duration = plan.joint_trajectory.points[-1].time_from_start.to_sec()
         rospy.loginfo("Plan: %d points, %.2f s (check RViz for green trajectory)", n_pts, duration)
@@ -206,19 +237,26 @@ class PlanToCentroid:
             rospy.logwarn("Failed to clear octomap: %s", e)
 
     def check_collision(self, joint_vals):
-        """检查关节配置是否碰撞"""
+        """检查关节配置是否碰撞，返回 True=有效，False=碰撞，并打印碰撞信息"""
         from moveit_msgs.srv import GetStateValidity, GetStateValidityRequest
         rospy.wait_for_service('/check_state_validity', timeout=3.0)
         svc = rospy.ServiceProxy('/check_state_validity', GetStateValidity)
         req = GetStateValidityRequest()
         req.robot_state = self.robot.get_current_state()
+        # position 是 tuple，先转 list 修改再转回
+        pos = list(req.robot_state.joint_state.position)
         for i, name in enumerate(["shoulder_joint", "upperArm_joint", "foreArm_joint",
                                    "wrist1_joint", "wrist2_joint", "wrist3_joint"]):
             if name in req.robot_state.joint_state.name:
                 idx = req.robot_state.joint_state.name.index(name)
-                req.robot_state.joint_state.position[idx] = joint_vals[i]
+                pos[idx] = joint_vals[i]
+        req.robot_state.joint_state.position = tuple(pos)
         req.group_name = "arm"
         resp = svc(req)
+        if not resp.valid and resp.contacts:
+            for c in resp.contacts:
+                rospy.logwarn("  COLLISION: '%s' <-> '%s'  (depth=%.4f)",
+                              c.link1, c.link2, c.depth)
         return resp.valid
 
     def plan_manual(self):

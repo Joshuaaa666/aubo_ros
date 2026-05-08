@@ -1,14 +1,23 @@
 planner_configs:
   RRTConnect:
     type: geometric::RRTConnect
-    range: 0.0
+    range: 0.3
+  RRT:
+    type: geometric::RRT
+    range: 0.3
+  LBKPIECE:
+    type: geometric::LBKPIECE
+    range: 0.3
 
 arm:
   default_planner_config: RRTConnect
   planner_configs:
     - RRTConnect
+    - RRT
+    - LBKPIECE
 
 arm_with_gripper:
   default_planner_config: RRTConnect
   planner_configs:
     - RRTConnect
+    - RRT
