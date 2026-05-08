@@ -11,6 +11,9 @@ Visualization Manager:
       Enabled: true
       Frame Timeout: 15
       Name: TF
+      Show Arrows: false
+      Show Names: false
+      Show Axes: false
     - Class: rviz/PointCloud2
       Enabled: true
       Name: K4A Cloud
@@ -21,6 +24,16 @@ Visualization Manager:
     - Class: rviz/RobotModel
       Enabled: true
       Name: RobotModel
+    - Class: moveit_rviz_plugin/MotionPlanning
+      Enabled: true
+      Name: MotionPlanning
+      Planning Scene Topic: /planning_scene
+      Robot Description: robot_description
+      Planning Group: arm
+      Show Robot Visual: true
+      Query Goal State: false
+      Query Start State: true
+      State Display Time: 0.5
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48

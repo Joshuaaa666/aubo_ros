@@ -4,9 +4,11 @@ planner_configs:
     range: 0.0
 
 arm:
+  default_planner_config: RRTConnect
   planner_configs:
     - RRTConnect
 
 arm_with_gripper:
+  default_planner_config: RRTConnect
   planner_configs:
     - RRTConnect

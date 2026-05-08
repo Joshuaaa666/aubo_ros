@@ -17,21 +17,18 @@
   <rosparam file="$(find aubo_moveit_config)/config/ompl_planning.yaml" command="load" />
   <rosparam file="$(find aubo_moveit_config)/config/planning_scene_monitor_parameters.yaml" command="load" />
   <rosparam file="$(find aubo_moveit_config)/config/sensors_3d.yaml" command="load" />
+  <rosparam file="$(find aubo_moveit_config)/config/gazebo_controllers.yaml" command="load" />
 
   <node name="spawn_aubo" pkg="gazebo_ros" type="spawn_model"
         args="-urdf -param robot_description -model aubo_i5" output="screen" />
 
-  <rosparam file="$(find aubo_moveit_config)/config/gazebo_controllers.yaml" command="load" />
-
   <node name="controller_spawner" pkg="controller_manager" type="spawner" output="screen"
         args="joint_state_controller arm_controller gripper_controller" />
 
-  <!-- Set initial robot pose in Gazebo via direct controller command.
-       MoveIt move_group reads joint_states published by joint_state_controller,
-       so its internal state stays in sync. -->
+  <!-- 平滑运动到初始位置 -->
   <node name="send_init_pose" pkg="aubo_vision" type="send_init_pose.py" output="screen">
-    <param name="start_delay" value="1.5" />
-    <param name="move_time" value="2.0" />
+    <param name="start_delay" value="0.5" />
+    <param name="move_time" value="3.0" />
     <rosparam param="joint_names">[shoulder_joint, upperArm_joint, foreArm_joint, wrist1_joint, wrist2_joint, wrist3_joint]</rosparam>
     <rosparam param="positions">[1.5895, -0.4545, -2.1783, -1.5664, -1.5630, 0.7595]</rosparam>
   </node>

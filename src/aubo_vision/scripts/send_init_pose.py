@@ -43,8 +43,8 @@ def main():
     positions = rospy.get_param("~positions", [
         1.5895, -0.4545, -2.1783, -1.5664, -1.5630, 0.7595
     ])
-    move_time = float(rospy.get_param("~move_time", 2.0))
-    start_delay = float(rospy.get_param("~start_delay", 1.0))
+    move_time = float(rospy.get_param("~move_time", 3.0))
+    start_delay = float(rospy.get_param("~start_delay", 0.5))
     timeout = float(rospy.get_param("~wait_controller_timeout", 10.0))
 
     if len(joint_names) != len(positions):
@@ -58,7 +58,6 @@ def main():
         return
 
     pub = rospy.Publisher(topic, JointTrajectory, queue_size=1)
-    # Give time for connection.
     rospy.sleep(0.2)
 
     msg = JointTrajectory()
@@ -68,11 +67,16 @@ def main():
     point.time_from_start = rospy.Duration(move_time)
     msg.points = [point]
 
-    # Publish a few times to ensure reception.
-    for _ in range(3):
-        msg.header.stamp = rospy.Time.now()
-        pub.publish(msg)
-        rospy.sleep(0.1)
+    # 平滑运动到目标位置，避免抖动
+    rospy.loginfo("Moving to initial pose smoothly (%.1f sec)...", move_time)
+    msg.header.stamp = rospy.Time.now()
+    pub.publish(msg)
+
+    # 等运动完成后再发一次保持指令
+    rospy.sleep(move_time + 1.0)
+    msg.header.stamp = rospy.Time.now()
+    pub.publish(msg)
+    rospy.loginfo("Initial pose achieved and holding.")
 
 
 if __name__ == "__main__":

@@ -40,11 +40,11 @@ gripper_controller:
 
 gazebo_ros_control:
   pid_gains:
-    shoulder_joint: {p: 1000.0, i: 0.0, d: 10.0}
-    upperArm_joint: {p: 1000.0, i: 0.0, d: 10.0}
-    foreArm_joint: {p: 600.0, i: 0.0, d: 5.0}
-    wrist1_joint: {p: 200.0, i: 0.0, d: 2.0}
-    wrist2_joint: {p: 200.0, i: 0.0, d: 2.0}
-    wrist3_joint: {p: 150.0, i: 0.0, d: 1.0}
+    shoulder_joint: {p: 800.0, i: 0.0, d: 25.0}
+    upperArm_joint: {p: 3000.0, i: 0.0, d: 50.0}
+    foreArm_joint: {p: 3000.0, i: 0.0, d: 50.0}
+    wrist1_joint: {p: 600.0, i: 0.0, d: 3.0}
+    wrist2_joint: {p: 600.0, i: 0.0, d: 3.0}
+    wrist3_joint: {p: 150.0, i: 0.0, d: 2.0}
     gripper_finger1_joint: {p: 50.0, i: 0.0, d: 0.5}
     gripper_finger2_joint: {p: 50.0, i: 0.0, d: 0.5}

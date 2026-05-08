@@ -17,7 +17,8 @@ roslaunch aubo_moveit_config gazebo_moveit.launch
   使用流程                                                                      
                                                                                 
   # 1. 启动仿真                                                                 
-  roslaunch aubo_moveit_config gazebo_moveit.launch                             
+  roslaunch aubo_moveit_config gazebo_moveit.launch                
+  #  机械臂前部分往下掉且机械臂一直在抖动             
                                                                                 
   # 2. 用你的方式发布点云到 /fruit_roi_points（Octomap 自动更新）               
                                                                                 

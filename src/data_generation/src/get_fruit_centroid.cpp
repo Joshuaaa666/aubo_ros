@@ -436,50 +436,53 @@ int main(int argc, char** argv) {
                 
                 
 
-                // 调用Python 2脚本控制机械臂移动到目标位置
-                char command[500];
-                sprintf(command, "python2 /home/lingao/Desktop/Python_sdk_linux/python_test/move_to_position.py %.6f %.6f %.6f", 
-                        center_base.x(), center_base.y(), center_base.z());
-                logLine(&log_file, std::string("执行命令: ") + command);
+                // // 调用Python 2脚本控制机械臂移动到目标位置
+                // char command[500];
+                // sprintf(command, "python2 /home/lingao/Desktop/Python_sdk_linux/python_test/move_to_position.py %.6f %.6f %.6f", 
+                //         center_base.x(), center_base.y(), center_base.z());
+                // logLine(&log_file, std::string("执行命令: ") + command);
                 
-                int ret = runCommandWithTee(command, &log_file);
-                if (ret == 0) {
-                    logLine(&log_file, "机械臂移动命令发送成功！");
-                } else {
-                    {
-                        std::ostringstream oss;
-                        oss << "机械臂移动命令发送失败！返回值: " << ret;
-                        logLine(&log_file, oss.str());
-                    }
-                    logLine(&log_file, "可能的原因是目标位置超出机械臂工作空间");
-                }
+                // int ret = runCommandWithTee(command, &log_file);
+                // if (ret == 0) {
+                //     logLine(&log_file, "机械臂移动命令发送成功！");
+                // } else {
+                //     {
+                //         std::ostringstream oss;
+                //         oss << "机械臂移动命令发送失败！返回值: " << ret;
+                //         logLine(&log_file, oss.str());
+                //     }
+                //     logLine(&log_file, "可能的原因是目标位置超出机械臂工作空间");
+                // }
+
+                // 改为由 MoveIt (plan_to_centroid.py) 规划路径后执行
+                logLine(&log_file, "  提示: 请运行 rosrun aubo_vision plan_to_centroid.py 进行MoveIt规划");
             } else {
                 logLine(&log_file, "机械臂基座坐标系：未获取到机械臂姿态，无法转换");
             }
             logLine(&log_file, "====================\n");
         }
-        if (key == 't' || key == 'T') {
-        // 测试简单的目标位置
-        Eigen::Vector3d test_base(0.15, -0.25, 0.45);
-        {
-            std::ostringstream oss;
-            oss << "测试移动至已知安全位置: " << test_base.transpose();
-            logLine(&log_file, oss.str());
-        }
+    //     if (key == 't' || key == 'T') {
+    //     // 测试简单的目标位置
+    //     Eigen::Vector3d test_base(0.15, -0.25, 0.45);
+    //     {
+    //         std::ostringstream oss;
+    //         oss << "测试移动至已知安全位置: " << test_base.transpose();
+    //         logLine(&log_file, oss.str());
+    //     }
         
-        char command[500];
-        sprintf(command, "python2 /home/lingao/Desktop/Python_sdk_linux/python_test/move_to_position.py %.6f %.6f %.6f", 
-                test_base.x(), test_base.y(), test_base.z());
-        logLine(&log_file, std::string("执行命令: ") + command);
-        int ret = runCommandWithTee(command, &log_file);
-        if (ret == 0) {
-            logLine(&log_file, "测试移动命令执行成功！");
-        } else {
-            std::ostringstream oss;
-            oss << "测试移动命令执行失败，返回值: " << ret;
-            logLine(&log_file, oss.str());
-        }
-    }
+    //     char command[500];
+    //     sprintf(command, "python2 /home/lingao/Desktop/Python_sdk_linux/python_test/move_to_position.py %.6f %.6f %.6f", 
+    //             test_base.x(), test_base.y(), test_base.z());
+    //     logLine(&log_file, std::string("执行命令: ") + command);
+    //     int ret = runCommandWithTee(command, &log_file);
+    //     if (ret == 0) {
+    //         logLine(&log_file, "测试移动命令执行成功！");
+    //     } else {
+    //         std::ostringstream oss;
+    //         oss << "测试移动命令执行失败，返回值: " << ret;
+    //         logLine(&log_file, oss.str());
+    //     }
+    // }
         if (key == 27) {
             break;
         }

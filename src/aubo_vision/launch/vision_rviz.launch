@@ -1,11 +1,19 @@
 <launch>
   <param name="robot_description" command="$(find xacro)/xacro $(find aubo_description)/urdf/aubo_i5_gripper_camera.urdf.xacro" />
 
+  <!-- MoveIt 配置（plan_to_centroid.py 需要） -->
+  <param name="robot_description_semantic" textfile="$(find aubo_moveit_config)/config/aubo_i5_gripper_camera.srdf" />
+  <rosparam file="$(find aubo_moveit_config)/config/kinematics.yaml" command="load" />
+  <rosparam file="$(find aubo_moveit_config)/config/joint_limits.yaml" command="load" />
+  <rosparam file="$(find aubo_moveit_config)/config/ompl_planning.yaml" command="load" />
+  <rosparam file="$(find aubo_moveit_config)/config/planning_scene_monitor_parameters.yaml" command="load" />
+  <rosparam file="$(find aubo_moveit_config)/config/sensors_3d.yaml" command="load" />
+
   <node pkg="robot_state_publisher" type="robot_state_publisher" name="robot_state_publisher" />
   <node pkg="aubo_vision" type="aubo_joint_state_bridge" name="aubo_joint_state_bridge" output="screen">
     <param name="script_path" value="/home/lingao/Desktop/Python_sdk_linux/python_test/get_data.py" />
     <param name="rate_hz" value="5.0" />
-    <rosparam param="joint_names">[shoulder_joint, upperArm_joint, foreArm_joint, wrist1_joint, wrist2_joint, wrist3_joint]</rosparam>
+    <rosparam param="joint_names">[shoulder_joint, upperArm_joint, foreArm_joint, wrist1_joint, wrist2_joint, wrist3_joint, gripper_finger1_joint, gripper_finger2_joint]</rosparam>
   </node>
 
 
@@ -22,4 +30,30 @@
   </node>
 
   <node pkg="rviz" type="rviz" name="rviz" args="-d $(find aubo_vision)/rviz/aubo_vision.rviz" />
+
+  <!-- MoveIt 规划管线（必须，否则 Planner 为空无法规划） -->
+  <!-- MoveIt move_group 核心 -->
+  <node name="move_group" pkg="moveit_ros_move_group" type="move_group" output="screen">
+    <param name="allow_trajectory_execution" value="false" />
+    <param name="moveit_controller_manager" value="moveit_fake_controller_manager/MoveItFakeControllerManager" />
+    <param name="default_planning_pipeline" value="ompl" />
+
+    <!-- OMPL 规划管线配置（字典格式，每个 pipeline 为一级 key） -->
+    <rosparam param="planning_pipelines">
+      ompl:
+        planning_plugin: ompl_interface/OMPLPlanner
+        request_adapters:
+          - default_planner_request_adapters/AddTimeParameterizer
+          - default_planner_request_adapters/ResolveConstraintFrames
+          - default_planner_request_adapters/FixWorkspaceBounds
+          - default_planner_request_adapters/FixStartStateBounds
+          - default_planner_request_adapters/FixStartStateCollision
+          - default_planner_request_adapters/FixStartStatePathConstraints
+        response_adapters:
+          - default_planner_response_adapters/AddTimeParameterizer
+          - default_planner_response_adapters/ValidateSolution
+          - default_planner_response_adapters/DisplayMotionPath
+    </rosparam>
+  </node>
+
 </launch>

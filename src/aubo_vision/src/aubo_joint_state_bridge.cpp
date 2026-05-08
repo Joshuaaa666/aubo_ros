@@ -53,7 +53,7 @@ bool parseJointsFromOutput(const std::string& output, std::vector<double>* joint
             continue;
         }
 
-        if (!extractList(line, "joint", 6, joints)) {
+        if (!extractList(line, "joint", 1, joints)) {
             return false;
         }
         return true;
@@ -103,10 +103,9 @@ int main(int argc, char** argv) {
             continue;
         }
 
-        if (joints.size() < joint_names.size()) {
-            ROS_WARN_THROTTLE(2.0, "Joint count mismatch: got %zu, need %zu", joints.size(), joint_names.size());
-            rate.sleep();
-            continue;
+        // 补齐缺失的关节（如夹爪关节）为 0
+        while (joints.size() < joint_names.size()) {
+            joints.push_back(0.0);
         }
 
         sensor_msgs::JointState msg;
